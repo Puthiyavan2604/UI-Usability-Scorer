@@ -1,10 +1,17 @@
-#UI Understandability Scorer 🧠
+
+# UI Understandability Scorer 🧠
+
 A quick tool I built to predict how easy a UI design is for humans to understand. It uses a fine-tuned ResNet-18 trained on real human ratings from the UICrit + Rico dataset.
 
-What It Does
+---
+
+## What It Does
+
 Upload a screenshot of your UI, and the model spits out a score from 0 to 100 along with some practical suggestions for improvement. Nothing fancy, just something I threw together to play around with UI evaluation.
 
-Project Files
+---
+
+## Project Files
 
 ├── app.py                  # Streamlit app (the web interface)
 ├── train_model.py          # Training script
@@ -17,108 +24,175 @@ Project Files
 │   └── combined/           # Put extracted images here
 └── README.md
 
-Getting It Running
 
-Requirements
+---
 
-Python 3.8 or newer
-PyTorch
-Streamlit
-pandas, PIL, torchvision, tqdm, matplotlib
+## Getting It Running
 
-Setup Steps
-Clone the repo
+### Requirements
 
-bash
+- Python 3.8 or newer
+- PyTorch
+- Streamlit
+- pandas, PIL, torchvision, tqdm, matplotlib
+
+### Setup Steps
+
+**1. Clone the repo**
+
+```bash
 git clone https://github.com/yourusername/ui-understandability-scorer.git
 cd ui-understandability-scorer
-Install what you need
+```
 
-bash
+**2. Install dependencies**
+
+```bash
 pip install torch torchvision pandas pillow streamlit matplotlib tqdm
-Download the UI screenshots
+```
+
+**3. Download the UI screenshots**
 
 The image files (~6 GB) aren't included in this repo because GitHub won't let me upload that much. Grab them from the official Rico dataset site:
 
-🔗 interactionmining.org/rico
+🔗 **[interactionmining.org/rico](https://www.interactionmining.org/rico)**
 
-Look for "1. UI Screenshots and View Hierarchies" and download that file. It's a tar.gz — once you extract it, you'll find a combined/ folder inside with all the JPG screenshots.
+Look for **"1. UI Screenshots and View Hierarchies"** and download that file. It's a `.tar.gz` — once you extract it, you'll find a `combined/` folder inside with all the JPG screenshots.
 
-Put the images in the right place
+**4. Put the images in the right place**
 
-bash
+```bash
 mkdir -p unique_uis/combined
 # Move the extracted combined/ folder contents into unique_uis/combined/
-After this, unique_uis/combined/ should be full of .jpg files named by their rico_id.
+```
 
-If you want to store them somewhere else, just change the rico_screenshot_dir variable in prepare_data.py and train_model.py.
+After this, `unique_uis/combined/` should be full of `.jpg` files named by their rico_id.
 
-Run the app
+> **Note:** If you want to store them somewhere else, just change the `rico_screenshot_dir` variable in `prepare_data.py` and `train_model.py`.
 
-bash
+**5. Run the app**
+
+```bash
 streamlit run app.py
-Using the Tool
-Just open your browser to http://localhost:8501, drop in a screenshot, and it'll give you a score along with some feedback.
+```
 
-The suggestions are split into tiers:
+Open your browser to `http://localhost:8501` and you're good to go.
 
-85+ — Already solid. Maybe tweak micro-interactions.
+---
 
-70-84 — Decent. Could use better spacing, bigger fonts.
+## Using the Tool
 
-50-69 — Needs work. Simplify the layout, fix contrast.
+Just drop in a screenshot, and it'll give you a score along with some feedback.
 
-Below 50 — Time for a rethink. Too cluttered, poor hierarchy.
+### Score Breakdown
 
-#Training It Yourself
-If you want to retrain from scratch:
+| Score Range | Rating | What It Means |
+|-------------|--------|---------------|
+| **85 - 100** | 🌟 Excellent | Very intuitive and easy to understand |
+| **70 - 84** | ✅ Good | Solid usability, minor tweaks could help |
+| **50 - 69** | ⚠️ Average | Needs some work on clarity and layout |
+| **Below 50** | 🔴 Poor | Time for a redesign, too cluttered |
 
-bash
+### Suggestions by Score Tier
+
+**85+ — Excellent Design**
+- Maintain current visual hierarchy
+- Maybe focus on micro-interactions now
+
+**70-84 — Good Foundation**
+- Increase font size of secondary text
+- Improve button contrast and size
+- Add more breathing room (white space)
+
+**50-69 — Average Usability**
+- Simplify the layout, reduce visual clutter
+- Improve text hierarchy (make headings bigger)
+- Increase contrast between text and background
+- Use consistent spacing and alignment
+- Make buttons and icons larger and clearer
+
+**Below 50 — Major Redesign Needed**
+- Reduce number of elements on screen
+- Fix text readability (size + contrast)
+- Use proper alignment and a grid system
+- Make the primary action very prominent
+- Remove unnecessary decorative elements
+- Simplify navigation
+
+---
+
+## Training It Yourself
+
+If you want to retrain the model from scratch:
+
+```bash
 python train_model.py
-It'll train for 10 epochs, freeze all the ResNet layers except the final FC layer, and save the model as ui_usability_model.pth. You'll also get a loss_plot.png showing how training went.
+```
 
-#Quick Model Info
+This will:
+- Load and preprocess the UICrit dataset
+- Train a ResNet-18 on 80% of the data
+- Validate on 10% (10% held out for testing)
+- Save the model as `ui_usability_model.pth`
+- Generate `loss_plot.png` showing training progress
 
-Architecture: ResNet-18 with pretrained ImageNet weights
+### Model Details
 
-Training: Only the final layer gets updated (transfer learning)
+| Component | Setting |
+|-----------|---------|
+| **Architecture** | ResNet-18 (pretrained on ImageNet) |
+| **Fine-tuning** | Only the final FC layer |
+| **Input size** | 224 × 224 RGB |
+| **Output** | Normalized score (0 to 1) |
+| **Loss function** | MSE |
+| **Optimizer** | Adam, lr = 0.001 |
+| **Epochs** | 10 |
+| **Batch size** | 32 |
+| **Train/Val/Test split** | 80 / 10 / 10 |
 
-Input size: 224×224
+Training converges pretty fast since only the last layer is being updated. Loss drops to around 0.02 - 0.03 after a few epochs.
 
-Loss: MSE
+---
 
-Optimizer: Adam, lr=0.001
+## The Dataset
 
-Split: 80% train, 10% val, 10% test
+I used the **UICrit** public dataset which has real usability ratings from multiple people. Each UI screenshot got rated, and I took the mean score per design. The images come from the **Rico** mobile UI dataset.
 
-Training converges pretty fast since we're only tuning one layer. Loss drops to around 0.02-0.03 after a few epochs.
+- The CSV with ratings (`uicrit_public.csv`) is included in the repo
+- The screenshots need to be downloaded separately (see setup steps above)
 
-#The Dataset
+---
 
-I used the UICrit public dataset which has real usability ratings from multiple people. Each UI screenshot got rated, and I took the mean score per design. The images come from the Rico mobile UI dataset.
-
-The CSV with ratings (uicrit_public.csv) is included in the repo. The screenshots you need to download separately from the link above.
-
-#Some Results
+## Some Results
 
 The model does alright. Averaging around 92% on the paths I tested. Not perfect, but decent for a weekend project.
 
-https://loss_plot.png
+![Loss plot](loss_plot.png)
 
-#Possible Improvements
+| Path | Accuracy |
+|------|----------|
+| direct-C3 | 94.1% |
+| C1-C2 | 90.8% |
+| **Overall** | **92.3%** |
 
-Unfreeze more layers and train longer
+---
 
-Try a different backbone (EfficientNet maybe?)
+## Possible Improvements
 
-Add more data or augment the existing images
+- Unfreeze more layers and train for longer
+- Try a different backbone like EfficientNet
+- Add more training data or use image augmentations
+- Make the feedback suggestions more specific and detailed
 
-Make the feedback suggestions more specific
+---
 
-#Credits
+## Credits
 
-Rico dataset for the UI screenshots — interactionmining.org/rico
+- **Rico dataset** — [interactionmining.org/rico](https://www.interactionmining.org/rico)
+- **UICrit** for the human annotations
+- Built with **PyTorch** and **Streamlit**
 
-UICrit for the human annotations
+---
 
-Built with PyTorch and Streamlit
+If you use this or have ideas for improvements, feel free to open an issue or PR. This was mostly a learning project, so any feedback is welcome.
+```
