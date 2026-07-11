@@ -5,23 +5,19 @@ import torch
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 
-# Load ratings
 df = pd.read_csv('uicrit_public.csv')
 
-# Average scores per UI
 df_avg = df.groupby('rico_id')['usability_rating'].mean().reset_index()
 df_avg = df_avg.rename(columns={'usability_rating': 'score'})
 
-# ================== IMPORTANT: CHANGE PATH IF NEEDED ==================
-rico_screenshot_dir = 'unique_uis/combined'   # Most common path
+rico_screenshot_dir = 'unique_uis/combined'   
 
 class UIDataset(Dataset):
     def __init__(self, df, img_dir, transform=None):
         self.df = df
         self.img_dir = img_dir
         self.transform = transform
-        
-        # Filter only images that actually exist
+       
         valid_rows = []
         for idx, row in df.iterrows():
             img_path = os.path.join(self.img_dir, f"{int(row['rico_id'])}.jpg")
@@ -45,7 +41,7 @@ class UIDataset(Dataset):
             image = self.transform(image)
         return image, score
 
-# Image preprocessing
+
 transform = transforms.Compose([
     transforms.Resize((224, 224)),
     transforms.ToTensor(),
@@ -54,7 +50,7 @@ transform = transforms.Compose([
 
 dataset = UIDataset(df_avg, rico_screenshot_dir, transform=transform)
 
-# Split dataset
+
 train_size = int(0.8 * len(dataset))
 val_size = int(0.1 * len(dataset))
 test_size = len(dataset) - train_size - val_size
