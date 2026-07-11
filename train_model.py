@@ -10,12 +10,11 @@ from PIL import Image
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 
-# ====================== DATA LOADING ======================
 df = pd.read_csv('uicrit_public.csv')
 df_avg = df.groupby('rico_id')['usability_rating'].mean().reset_index()
 df_avg = df_avg.rename(columns={'usability_rating': 'score'})
 
-rico_screenshot_dir = 'unique_uis/combined'   # Change only if needed
+rico_screenshot_dir = 'unique_uis/combined'  
 
 class UIDataset(Dataset):
     def __init__(self, df, img_dir, transform=None):
@@ -63,7 +62,6 @@ val_loader = DataLoader(val_ds, batch_size=32, shuffle=False, num_workers=0)
 
 print(f"✅ Data loaded! {len(train_ds)} training images, {len(val_ds)} validation")
 
-# ====================== MODEL TRAINING ======================
 model = resnet18(weights=ResNet18_Weights.IMAGENET1K_V1)
 model.fc = nn.Linear(model.fc.in_features, 1)
 
@@ -93,8 +91,7 @@ for epoch in range(num_epochs):
         loss.backward()
         optimizer.step()
         train_loss += loss.item()
-    
-    # Validation
+   
     model.eval()
     val_loss = 0
     with torch.no_grad():
